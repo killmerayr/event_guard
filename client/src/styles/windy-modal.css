@@ -1,0 +1,435 @@
+/* Windy Cameras Modal Styles */
+
+.windy-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+  backdrop-filter: blur(2px);
+  animation: windy-fade-in 0.3s ease-in-out;
+}
+
+@keyframes windy-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.windy-modal-container {
+  background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+  border-radius: 8px;
+  border: 1px solid rgba(0, 255, 0, 0.2);
+  box-shadow: 0 0 30px rgba(0, 255, 0, 0.1), inset 0 0 20px rgba(0, 0, 0, 0.5);
+  width: 100%;
+  max-width: 1200px;
+  height: 80vh;
+  max-height: 700px;
+  display: flex;
+  flex-direction: column;
+  animation: windy-slide-up 0.3s ease-in-out;
+  overflow: hidden;
+}
+
+@keyframes windy-slide-up {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* Header */
+.windy-modal-header {
+  background: rgba(0, 0, 0, 0.6);
+  border-bottom: 1px solid rgba(0, 255, 0, 0.2);
+  padding: 15px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.windy-modal-title {
+  color: #00ff00;
+  font-size: 18px;
+  font-weight: bold;
+  margin: 0;
+  letter-spacing: 1px;
+  text-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+  font-family: 'Courier New', monospace;
+}
+
+.windy-modal-close {
+  background: rgba(255, 51, 51, 0.2);
+  border: 1px solid rgba(255, 51, 51, 0.5);
+  color: #ff3333;
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  box-shadow: 0 0 8px rgba(255, 51, 51, 0.2);
+}
+
+.windy-modal-close:hover {
+  background: rgba(255, 51, 51, 0.4);
+  box-shadow: 0 0 12px rgba(255, 51, 51, 0.4);
+  transform: scale(1.1);
+}
+
+.windy-modal-close:active {
+  transform: scale(0.95);
+}
+
+/* Main content area */
+.windy-modal-content {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  gap: 15px;
+  padding: 15px;
+}
+
+/* Main camera display section */
+.windy-main-camera-section {
+  flex: 1;
+  background: #000;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 255, 0, 0.2);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  position: relative;
+}
+
+.windy-no-camera {
+  color: #666;
+  text-align: center;
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+}
+
+/* Cameras list section */
+.windy-cameras-list-section {
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.windy-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 10px;
+  flex-shrink: 0;
+}
+
+.windy-list-header h3 {
+  color: #00ff00;
+  font-size: 13px;
+  font-weight: bold;
+  margin: 0;
+  letter-spacing: 1px;
+  text-shadow: 0 0 8px rgba(0, 255, 0, 0.3);
+  font-family: 'Courier New', monospace;
+}
+
+.windy-loading-indicator {
+  color: #00cc00;
+  font-size: 11px;
+  animation: windy-blink 1s ease-in-out infinite;
+}
+
+@keyframes windy-blink {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* Error message */
+.windy-error-message {
+  background: rgba(255, 51, 51, 0.1);
+  border: 1px solid rgba(255, 51, 51, 0.3);
+  border-radius: 4px;
+  padding: 12px;
+  text-align: center;
+  color: #ff3333;
+  font-size: 12px;
+  font-family: 'Courier New', monospace;
+}
+
+.windy-error-message p {
+  margin: 0 0 10px 0;
+}
+
+.windy-retry-button {
+  background: rgba(0, 255, 0, 0.2);
+  border: 1px solid rgba(0, 255, 0, 0.5);
+  color: #00ff00;
+  padding: 6px 12px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: bold;
+  transition: all 0.2s ease;
+  font-family: 'Courier New', monospace;
+}
+
+.windy-retry-button:hover {
+  background: rgba(0, 255, 0, 0.3);
+  box-shadow: 0 0 10px rgba(0, 255, 0, 0.2);
+}
+
+/* Cameras grid */
+.windy-cameras-grid {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.windy-cameras-grid::-webkit-scrollbar {
+  width: 6px;
+}
+
+.windy-cameras-grid::-webkit-scrollbar-track {
+  background: rgba(0, 255, 0, 0.05);
+  border-radius: 3px;
+}
+
+.windy-cameras-grid::-webkit-scrollbar-thumb {
+  background: rgba(0, 255, 0, 0.2);
+  border-radius: 3px;
+}
+
+.windy-cameras-grid::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 255, 0, 0.4);
+}
+
+/* Loading grid */
+.windy-loading-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 20px;
+  color: #00ff00;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+}
+
+.windy-loading-grid .spinner {
+  width: 24px;
+  height: 24px;
+  border: 2px solid rgba(0, 255, 0, 0.2);
+  border-top-color: #00ff00;
+  border-radius: 50%;
+  animation: windy-spin 1s linear infinite;
+}
+
+@keyframes windy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.windy-no-results {
+  color: #666;
+  font-size: 12px;
+  text-align: center;
+  padding: 20px;
+  font-family: 'Courier New', monospace;
+}
+
+/* Camera item button */
+.windy-camera-item {
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(0, 255, 0, 0.2);
+  border-radius: 4px;
+  padding: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  overflow: hidden;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.windy-camera-item:hover {
+  border-color: rgba(0, 255, 0, 0.5);
+  background: rgba(0, 255, 0, 0.05);
+  box-shadow: 0 0 10px rgba(0, 255, 0, 0.2);
+}
+
+.windy-camera-item.active {
+  border-color: rgba(0, 255, 0, 0.8);
+  background: rgba(0, 255, 0, 0.1);
+  box-shadow: 0 0 15px rgba(0, 255, 0, 0.4);
+}
+
+/* Camera item thumbnail */
+.windy-camera-item-thumbnail {
+  width: 100%;
+  height: 120px;
+  background: #000;
+  border-radius: 3px;
+  overflow: hidden;
+  position: relative;
+}
+
+.windy-camera-item-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.windy-camera-item-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: flex-start;
+  padding: 6px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.windy-camera-item:hover .windy-camera-item-overlay {
+  opacity: 1;
+}
+
+.windy-status-badge {
+  background: rgba(0, 255, 0, 0.8);
+  color: #000;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+  font-family: 'Courier New', monospace;
+}
+
+/* Camera item info */
+.windy-camera-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.windy-camera-item-title {
+  color: #00ff00;
+  font-size: 11px;
+  font-weight: bold;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: 0.5px;
+  font-family: 'Courier New', monospace;
+}
+
+.windy-camera-item-location {
+  color: #00cc00;
+  font-size: 10px;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: 'Courier New', monospace;
+}
+
+/* Footer */
+.windy-modal-footer {
+  background: rgba(0, 0, 0, 0.6);
+  border-top: 1px solid rgba(0, 255, 0, 0.2);
+  padding: 10px 20px;
+  flex-shrink: 0;
+}
+
+.windy-footer-info {
+  color: #00cc00;
+  font-size: 11px;
+  margin: 0;
+  text-align: center;
+  letter-spacing: 0.5px;
+  font-family: 'Courier New', monospace;
+}
+
+/* Responsive design */
+@media (max-width: 1024px) {
+  .windy-modal-container {
+    max-width: 95vw;
+    height: 85vh;
+  }
+
+  .windy-modal-content {
+    flex-direction: column;
+  }
+
+  .windy-cameras-list-section {
+    width: 100%;
+    max-height: 200px;
+  }
+
+  .windy-main-camera-section {
+    flex: 1;
+    min-height: 250px;
+  }
+}
+
+@media (max-width: 768px) {
+  .windy-modal-overlay {
+    padding: 10px;
+  }
+
+  .windy-modal-container {
+    max-width: 100%;
+    height: 90vh;
+  }
+
+  .windy-modal-title {
+    font-size: 16px;
+  }
+
+  .windy-modal-content {
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .windy-cameras-list-section {
+    max-height: 150px;
+  }
+}
