@@ -3,14 +3,14 @@ const nodemailer = require('nodemailer');
 // Настройка SMTP-транспорта
 const transporter = nodemailer.createTransport({
   host: 'smtp.mail.ru',
-  port: 587,
-  secure: false, // Обязательно false для 587
+  port: 465,          // ПОЧИНИЛИ: 465 порт не блокируется Рендером
+  secure: true,       // ПОЧИНИЛИ: строго true для порта 465 (SSL)
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS
   },
   tls: {
-    rejectUnauthorized: false // Попробуйте временно добавить это, если есть ошибка сертификата
+    rejectUnauthorized: false // Защита от строгих проверок сертификатов в облаке
   }
 });
 
@@ -22,11 +22,11 @@ const transporter = nodemailer.createTransport({
 const sendVerificationEmail = async (toEmail, code) => {
   try {
     await transporter.sendMail({
-      // Для Mail.ru критически важно, чтобы адрес в from совпадал с SMTP_USER
-      from: `"EventGuard Security" <${process.env.SMTP_USER}>`,
+      // ПОЧИНИЛИ: заменили SMTP_USER на EMAIL_USER, чтобы Mail.ru не ругался на подмену отправителя
+      from: `"EventGuard Security" <${process.env.EMAIL_USER}>`,
       to: toEmail,
       subject: 'Код подтверждения регистрации',
-      text: `Ваш код подтверждения: ${code}. Он действителен 10 minutes.`,
+      text: `Ваш код подтверждения: ${code}. Он действителен 10 минут.`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 450px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
           <h2 style="color: #222; text-align: center;">Подтверждение аккаунта</h2>
