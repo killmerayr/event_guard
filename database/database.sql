@@ -87,7 +87,24 @@ CREATE TABLE employee_accounts (
     FOREIGN KEY (position_id) REFERENCES positions(position_id) ON DELETE RESTRICT
 );
 
--- Новая таблица кодов подтверждения
+-- Pending registrations are not employee accounts until email verification succeeds.
+CREATE TABLE pending_registrations (
+    registration_id INT PRIMARY KEY AUTO_INCREMENT,
+    surname VARCHAR(50) NOT NULL,
+    name VARCHAR(50) NOT NULL,
+    login VARCHAR(50) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    position_id INT NOT NULL,
+    access_level_id INT NOT NULL,
+    code VARCHAR(6) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (position_id) REFERENCES positions(position_id) ON DELETE RESTRICT,
+    FOREIGN KEY (access_level_id) REFERENCES access_levels(access_level_id) ON DELETE RESTRICT
+);
+
+-- Codes for already registered accounts (login 2FA).
 CREATE TABLE email_verification_codes (
     code_id INT PRIMARY KEY AUTO_INCREMENT,
     account_id INT NOT NULL,
@@ -98,6 +115,50 @@ CREATE TABLE email_verification_codes (
 );
 
 CREATE INDEX idx_verification_account ON email_verification_codes(account_id);
+
+INSERT INTO event_types (name) VALUES
+    ('Concert'),
+    ('Conference'),
+    ('Sport event')
+ON DUPLICATE KEY UPDATE name = VALUES(name);
+
+INSERT INTO incident_statuses (name) VALUES
+    ('Open'),
+    ('In progress'),
+    ('Closed')
+ON DUPLICATE KEY UPDATE name = VALUES(name);
+
+INSERT INTO threat_levels (name) VALUES
+    ('Low'),
+    ('Medium'),
+    ('High'),
+    ('Critical')
+ON DUPLICATE KEY UPDATE name = VALUES(name);
+
+INSERT INTO access_levels (name) VALUES
+    ('Security Guard'),
+    ('Supervisor'),
+    ('Administrator')
+ON DUPLICATE KEY UPDATE name = VALUES(name);
+
+INSERT INTO positions (name) VALUES
+    ('Security Guard'),
+    ('Supervisor'),
+    ('Administrator')
+ON DUPLICATE KEY UPDATE name = VALUES(name);
+
+INSERT INTO visitor_statuses (name) VALUES
+    ('Expected'),
+    ('Checked in'),
+    ('Checked out'),
+    ('Banned')
+ON DUPLICATE KEY UPDATE name = VALUES(name);
+
+INSERT INTO ticket_statuses (name) VALUES
+    ('Valid'),
+    ('Used'),
+    ('Cancelled')
+ON DUPLICATE KEY UPDATE name = VALUES(name);
 
 -- Events
 CREATE TABLE events (

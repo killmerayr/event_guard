@@ -17,16 +17,16 @@ router.put('/venues/:id', verifyToken, checkRole(2), venuesController.updateVenu
 router.delete('/venues/:id', verifyToken, checkRole(2), venuesController.deleteVenue);
 
 // --- Visitors routes ---
-router.get('/visitors', visitorsController.getAllVisitors); 
-router.get('/visitors/:id', visitorsController.getVisitorById);
+router.get('/visitors', verifyToken, checkRole(1), visitorsController.getAllVisitors);
+router.get('/visitors/:id', verifyToken, checkRole(1), visitorsController.getVisitorById);
 // Работать со списками посетителей могут Менеджеры (2) и Админы (3)
 router.post('/visitors', verifyToken, checkRole(2), visitorsController.createVisitor);
 router.put('/visitors/:id', verifyToken, checkRole(2), visitorsController.updateVisitor);
 router.delete('/visitors/:id', verifyToken, checkRole(2), visitorsController.deleteVisitor);
 
 // --- Employee Accounts routes ---
-router.get('/employee-accounts', employeeAccountsController.getAllEmployeeAccounts);
-router.get('/employee-accounts/:id', employeeAccountsController.getEmployeeAccountById);
+router.get('/employee-accounts', verifyToken, checkRole(3), employeeAccountsController.getAllEmployeeAccounts);
+router.get('/employee-accounts/:id', verifyToken, checkRole(3), employeeAccountsController.getEmployeeAccountById);
 // Управление учетными записями сотрудников — СТРОГО только для Администратора (3)
 router.post('/employee-accounts', verifyToken, checkRole(3), employeeAccountsController.createEmployeeAccount);
 router.put('/employee-accounts/:id', verifyToken, checkRole(3), employeeAccountsController.updateEmployeeAccount);

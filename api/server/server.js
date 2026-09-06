@@ -10,6 +10,8 @@ const mainRouter = require('./routes/main');
 const camerasRouter = require('./routes/cameras');
 const windyRouter = require('./routes/windy');
 const enhancedErrorHandler = require('./middleware/enhancedErrorHandler');
+const swaggerUi = require('swagger-ui-express');
+const openapiDocument = require('./openapi');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -30,6 +32,12 @@ app.use(cookieParser());
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 
+// API documentation
+app.get('/api-docs.json', (req, res) => res.json(openapiDocument));
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openapiDocument, {
+  customSiteTitle: 'Event Guard API documentation'
+}));
+
 // Роуты
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1', referencesRouter);
@@ -40,8 +48,10 @@ app.use('/api/v1/windy', windyRouter);
 // Error handler
 app.use(enhancedErrorHandler);
 
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Server is running on port ${PORT}`);
+  });
+}
 
 module.exports = app;

@@ -1,19 +1,19 @@
 const nodemailer = require('nodemailer');
 
-// Настройка SMTP-транспорта для Mail.ru
-const transporter = nodemailer.createTransport({
-  host: 'smtp.mail.ru',
-  port: 465,
-  secure: true, // true для порта 465
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS
-  },
-  tls: {
-    // Предотвращает проблемы с самоподписанными сертификатами в некоторых окружениях
-    rejectUnauthorized: false
-  }
-});
+const transporter = process.env.MAIL_MODE === 'console'
+  ? nodemailer.createTransport({ jsonTransport: true })
+  : nodemailer.createTransport({
+      host: process.env.SMTP_HOST || 'smtp.mail.ru',
+      port: Number(process.env.SMTP_PORT || 465),
+      secure: Number(process.env.SMTP_PORT || 465) === 465,
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS
+      },
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000
+    });
 
 /**
  * Отправка 6-значного кода подтверждения через SMTP Mail.ru
@@ -26,7 +26,7 @@ const sendVerificationEmail = async (toEmail, code) => {
       from: `"EventGuard Security" <${process.env.EMAIL_USER}>`,
       to: toEmail,
       subject: 'Код подтверждения регистрации',
-      htmlContent: `
+      html: `
         <div style="font-family: Arial, sans-serif; max-width: 450px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
           <h2 style="color: #222; text-align: center;">Подтверждение аккаунта</h2>
           <p style="color: #444; font-size: 15px; line-height: 1.4;">
@@ -42,11 +42,18 @@ const sendVerificationEmail = async (toEmail, code) => {
       `,
     });
     
-    console.log(`[SMTP-MAIL] Письмо успешно отправлено на ${toEmail}`);
+    if (process.env.MAIL_MODE === 'console') {
+      console.log(`[DEV-MAIL] Verification code for ${toEmail}: ${code}`);
+    } else {
+      console.log(`[SMTP-MAIL] Письмо успешно отправлено на ${toEmail}`);
+    }
     return true;
   } catch (error) {
     console.error(`Ошибка при отправке почты через SMTP: ${error.message}`);
-    throw new Error('Не удалось отправить email с кодом подтверждения');
+    const mailError = new Error('Не удалось отправить email с кодом подтверждения');
+    mailError.status = 503;
+    mailError.code = error.code;
+    throw mailError;
   }
 };
 

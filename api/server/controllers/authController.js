@@ -8,7 +8,7 @@ const { sendVerificationEmail } = require('../utils/mailer');
 // Register new user (employee)
 const register = async (req, res) => {
   try {
-    const { surname, name, login, password, email, position_id, access_level_id } = req.body;
+    const { surname, name, login, password, email, position_id } = req.body;
 
     // Server-side toggle to disable public registration
     if (process.env.DISABLE_REGISTRATION === 'true' || process.env.DISABLE_REGISTRATION === '1') {
@@ -38,10 +38,12 @@ const register = async (req, res) => {
       });
     }
 
-    // Check if login already exists
+    // Check both confirmed accounts and pending registrations.
     const [existingLogin] = await pool.query(
-      'SELECT * FROM employee_accounts WHERE login = ?',
-      [login]
+      `SELECT login FROM employee_accounts WHERE login = ?
+       UNION ALL
+       SELECT login FROM pending_registrations WHERE login = ?`,
+      [login, login]
     );
 
     if (existingLogin.length > 0) {
@@ -54,8 +56,10 @@ const register = async (req, res) => {
 
     // Check if email already exists
     const [existingEmail] = await pool.query(
-      'SELECT * FROM employee_accounts WHERE email = ?',
-      [email]
+      `SELECT email FROM employee_accounts WHERE email = ?
+       UNION ALL
+       SELECT email FROM pending_registrations WHERE email = ?`,
+      [email, email]
     );
 
     if (existingEmail.length > 0) {
@@ -74,43 +78,40 @@ const register = async (req, res) => {
       finalPositionId = defaultPos.length > 0 ? defaultPos[0].position_id : 1; 
     }
 
-    let finalAccessLevelId = access_level_id;
-    if (!finalAccessLevelId) {
-      const [defaultLevelRows] = await pool.query(
-        "SELECT access_level_id FROM access_levels WHERE name = 'Security Guard' OR name = 'Охранник' LIMIT 1"
-      );
-      finalAccessLevelId = defaultLevelRows.length > 0 ? defaultLevelRows[0].access_level_id : 1; 
-    }
+    // Public registration must never be able to assign a privileged role.
+    const [defaultLevelRows] = await pool.query(
+      "SELECT access_level_id FROM access_levels WHERE name = 'Security Guard' OR name = 'Охранник' LIMIT 1"
+    );
+    const finalAccessLevelId = defaultLevelRows.length > 0 ? defaultLevelRows[0].access_level_id : 1;
 
     // Hash password
     const salt = await bcrypt.genSalt(10);
     const password_hash = await bcrypt.hash(password, salt);
 
-    // Create user (без отчества)
-    const [result] = await pool.query(
-      'INSERT INTO employee_accounts (surname, name, login, password_hash, email, position_id, access_level_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [surname, name, login, password_hash, email, finalPositionId, finalAccessLevelId]
-    );
-
-    const account_id = result.insertId;
-
-    // --- ДВУХФАКТОРНАЯ АУТЕНТИФИКАЦИЯ ПРИ РЕГИСТРАЦИИ ---
     const verificationCode = crypto.randomInt(100000, 999999).toString();
-    const expires_at = new Date(Date.now() + 10 * 60 * 1000); // 10 минут
+    const expires_at = new Date(Date.now() + 10 * 60 * 1000);
 
-    await pool.query(
-      'INSERT INTO email_verification_codes (account_id, code, expires_at) VALUES (?, ?, ?)',
-      [account_id, verificationCode, expires_at]
+    // Keep unverified data outside employee_accounts.
+    const [result] = await pool.query(
+      `INSERT INTO pending_registrations
+       (surname, name, login, password_hash, email, position_id, access_level_id, code, expires_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [surname, name, login, password_hash, email, finalPositionId, finalAccessLevelId, verificationCode, expires_at]
     );
 
-    await sendVerificationEmail(email, verificationCode);
+    try {
+      await sendVerificationEmail(email, verificationCode);
+    } catch (error) {
+      await pool.query('DELETE FROM pending_registrations WHERE registration_id = ?', [result.insertId]);
+      throw error;
+    }
 
     res.status(201).json({
       success: true,
       status: 201,
       message: 'User registered. Verification code sent to email.',
       data: {
-        account_id,
+        account_id: result.insertId,
         email,
         surname,
         name,
@@ -145,7 +146,7 @@ const verifyEmail = async (req, res) => {
     }
 
     const [rows] = await pool.query(
-      'SELECT * FROM email_verification_codes WHERE account_id = ? AND code = ? AND expires_at > NOW()',
+      'SELECT * FROM pending_registrations WHERE registration_id = ? AND code = ? AND expires_at > NOW()',
       [account_id, code]
     );
 
@@ -157,15 +158,29 @@ const verifyEmail = async (req, res) => {
       });
     }
 
-    await pool.query(
-      'UPDATE employee_accounts SET is_verified = 1 WHERE account_id = ?',
-      [account_id]
-    );
-
-    await pool.query(
-      'DELETE FROM email_verification_codes WHERE account_id = ?',
-      [account_id]
-    );
+    const pending = rows[0];
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
+      const [result] = await connection.query(
+        `INSERT INTO employee_accounts
+         (surname, name, login, password_hash, email, position_id, access_level_id, is_verified)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
+        [pending.surname, pending.name, pending.login, pending.password_hash,
+          pending.email, pending.position_id, pending.access_level_id]
+      );
+      await connection.query(
+        'DELETE FROM pending_registrations WHERE registration_id = ?',
+        [account_id]
+      );
+      await connection.commit();
+      logger.info(`Registration ${account_id} verified as account ${result.insertId}`);
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
 
     res.status(200).json({
       success: true,
@@ -249,7 +264,13 @@ const login = async (req, res) => {
     });
   } catch (error) {
     logger.error(`Login initial error: ${error.message}`);
-    res.status(500).json({ success: false, status: 500, message: 'Login failed', error: error.message });
+    const status = error.status || 500;
+    res.status(status).json({
+      success: false,
+      status,
+      message: status === 503 ? 'Verification email service unavailable' : 'Login failed',
+      error: error.message
+    });
   }
 };
 
@@ -369,7 +390,27 @@ const resendCode = async (req, res) => {
       });
     }
 
-    // Находим почту по ID аккаунта
+    // Pending registrations use the same client field for the registration ID.
+    const [pendingRows] = await pool.query(
+      'SELECT email FROM pending_registrations WHERE registration_id = ?',
+      [account_id]
+    );
+    if (pendingRows.length > 0) {
+      const verificationCode = crypto.randomInt(100000, 999999).toString();
+      const expires_at = new Date(Date.now() + 10 * 60 * 1000);
+      await pool.query(
+        'UPDATE pending_registrations SET code = ?, expires_at = ? WHERE registration_id = ?',
+        [verificationCode, expires_at, account_id]
+      );
+      await sendVerificationEmail(pendingRows[0].email, verificationCode);
+      return res.status(200).json({
+        success: true,
+        status: 200,
+        message: 'A new verification code has been sent to your email.'
+      });
+    }
+
+    // Otherwise this is a login 2FA code for an existing account.
     const [users] = await pool.query(
       'SELECT email FROM employee_accounts WHERE account_id = ?',
       [account_id]

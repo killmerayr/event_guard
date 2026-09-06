@@ -39,6 +39,8 @@ Thumbs.db
 tmp/
 temp/
 
+certs/
+
 .claude
 
 database/init-data.sql
