@@ -1,5 +1,4 @@
 import axios from 'axios';
-import Cookies from 'js-cookie';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
 
@@ -12,63 +11,47 @@ const api = axios.create({
   withCredentials: true // Позволяет передавать куки вместе с запросами
 });
 
-// Добавляем accessToken в заголовки каждого запроса
-api.interceptors.request.use(
-  (config) => {
-    const token = Cookies.get('accessToken');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
-
 // Перехват ответов и обработка ошибок (401, 403, 500)
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    const isAuthFlowRequest = /\/auth\/(login|register|verify-email|verify-login|resend-code)/.test(originalRequest?.url || '');
+    const isProfileRequest = /\/auth\/profile(?:\?|$)/.test(originalRequest?.url || '');
     
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && !originalRequest?._retry && !isAuthFlowRequest) {
       originalRequest._retry = true;
       
       try {
-        const refreshToken = Cookies.get('refreshToken');
-        if (refreshToken) {
-          // Пытаемся обновить токен через бэкенд
-          const response = await axios.post(
-            `${API_BASE_URL}/auth/refresh-token`,
-            { refreshToken },
-            { withCredentials: true }
-          );
-          
-          if (response.data.success) {
-            // Повторяем изначальный запрос с новым токеном
-            return api(originalRequest);
-          }
+        // Refresh token is httpOnly, so the browser sends it automatically.
+        const response = await axios.post(
+          `${API_BASE_URL}/auth/refresh-token`,
+          {},
+          { withCredentials: true }
+        );
+
+        if (response.data.success) {
+          return api(originalRequest);
         }
+        throw new Error(response.data.message || 'Token refresh failed');
       } catch (refreshError) {
-        // Ошибка обновления — чистим куки и отправляем на авторизацию
-        Cookies.remove('accessToken');
-        Cookies.remove('refreshToken');
-        window.dispatchEvent(new CustomEvent('api-error', {
-          detail: { message: 'Session expired. Please login again.', type: 'error' }
-        }));
-        window.location.href = '/login';
+        if (!isProfileRequest) {
+          window.dispatchEvent(new CustomEvent('api-error', {
+            detail: { message: 'Session expired. Please login again.', type: 'error' }
+          }));
+          window.location.href = '/login';
+        }
         return Promise.reject(refreshError);
       }
-    } else if (error.response?.status === 401) {
-      Cookies.remove('accessToken');
-      Cookies.remove('refreshToken');
-      window.dispatchEvent(new CustomEvent('api-error', {
-        detail: { message: 'Unauthorized. Please login.', type: 'error' }
-      }));
-      window.location.href = '/login';
+    } else if (error.response?.status === 401 && !isAuthFlowRequest) {
+      if (!isProfileRequest) {
+        window.dispatchEvent(new CustomEvent('api-error', {
+          detail: { message: 'Unauthorized. Please login.', type: 'error' }
+        }));
+        window.location.href = '/login';
+      }
     } else if (error.response?.status === 403) {
-      // ИСПРАВЛЕНО: Не спамим глобальной ошибкой "Доступ запрещен", 
-      // если бэкенд вернул 403 на этапе логина (сигнализируя, что аккаунт не верифицирован)
-      if (!originalRequest.url.includes('/auth/login')) {
+      if (!isAuthFlowRequest) {
         window.dispatchEvent(new CustomEvent('api-error', {
           detail: { message: 'You do not have permission to access this resource.', type: 'error' }
         }));

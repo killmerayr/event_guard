@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { incidentsAPI, referenceAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext'; 
@@ -10,6 +10,8 @@ export default function Incidents() {
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
   
   // НАВИГАТОР РЕДАКТИРОВАНИЯ (ДОБАВЛЕНО)
   const [editingId, setEditingId] = useState(null);
@@ -19,24 +21,25 @@ export default function Incidents() {
   const { user } = useAuth();
   const role = user?.access_level_id; // Предполагаем: 1 = Охранник, 2 = Менеджер, 3 = Админ
 
+  const loadData = useCallback(async () => {
+    try {
+      const [incRes, statusRes] = await Promise.all([
+        incidentsAPI.getAll(),
+        referenceAPI.getIncidentStatuses()
+      ]);
+      setIncidents(incRes.data.data);
+      setStatuses(statusRes.data.data);
+    } catch (err) {
+      showError(err?.response?.data?.message || 'Failed to load incidents');
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, [showError]);
+
   useEffect(() => {
-    const loadData = async () => {
-      try {
-        const [incRes, statusRes] = await Promise.all([
-          incidentsAPI.getAll(),
-          referenceAPI.getIncidentStatuses()
-        ]);
-        setIncidents(incRes.data.data);
-        setStatuses(statusRes.data.data);
-      } catch (err) {
-        showError(err?.response?.data?.message || 'Failed to load incidents');
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadData();
-  }, []);
+    void Promise.resolve().then(loadData);
+  }, [loadData]);
 
   // ФУНКЦИЯ ОБНОВЛЕНИЯ СТАТУСА (ДОБАВЛЕНО)
   const handleUpdateStatus = async (incidentId) => {
@@ -89,6 +92,9 @@ export default function Incidents() {
       incident.description?.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesStatus && matchesSearch;
   });
+  const pageCount = Math.max(1, Math.ceil(filteredIncidents.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const visibleIncidents = filteredIncidents.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const getStatusBadgeClass = (statusId) => {
     const status = statuses.find(s => s.status_id === statusId);
@@ -123,12 +129,18 @@ export default function Incidents() {
           type="text"
           placeholder="Search by incident name, event, or description..."
           value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          onChange={(e) => {
+            setSearchQuery(e.target.value);
+            setPage(1);
+          }}
           className="search-input"
         />
         <select
           value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value)}
+          onChange={(e) => {
+            setFilterStatus(e.target.value);
+            setPage(1);
+          }}
           className="filter-select"
         >
           <option value="">All Statuses</option>
@@ -162,7 +174,7 @@ export default function Incidents() {
                 </tr>
               </thead>
               <tbody>
-                {filteredIncidents.map(incident => {
+                {visibleIncidents.map(incident => {
                   const isEditing = editingId === incident.incident_id;
                   return (
                     <tr key={incident.incident_id} className="incident-row">
@@ -265,6 +277,27 @@ export default function Incidents() {
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+      {filteredIncidents.length > 0 && (
+        <div className="pagination-controls" aria-label="Incident pages">
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => setPage(currentPage - 1)}
+            disabled={currentPage === 1}
+          >
+            Previous
+          </button>
+          <span>Page {currentPage} of {pageCount}</span>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => setPage(currentPage + 1)}
+            disabled={currentPage === pageCount}
+          >
+            Next
+          </button>
         </div>
       )}
     </div>

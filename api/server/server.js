@@ -10,6 +10,7 @@ const mainRouter = require('./routes/main');
 const camerasRouter = require('./routes/cameras');
 const windyRouter = require('./routes/windy');
 const enhancedErrorHandler = require('./middleware/enhancedErrorHandler');
+const csrfProtection = require('./middleware/csrfProtection');
 const swaggerUi = require('swagger-ui-express');
 const openapiDocument = require('./openapi');
 
@@ -20,7 +21,7 @@ const PORT = process.env.PORT || 3000;
 const corsOptions = {
   origin: process.env.CLIENT_URL || 'http://localhost:5173',
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 };
 
@@ -31,6 +32,7 @@ app.options('*', cors(corsOptions)); // Исправляет ошибку prefli
 app.use(cookieParser());
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
+app.use(csrfProtection);
 
 // API documentation
 app.get('/api-docs.json', (req, res) => res.json(openapiDocument));

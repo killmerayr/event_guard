@@ -76,7 +76,9 @@ export default function EventForm() {
 
   const handleScopeChange = (isInternal) => {
     setForm(prev => {
-      const currentZone = mapZones.find(z => Number(z.id) === Number(prev.venue_id));
+      const currentVenue = venues.find(v => Number(v.venue_id) === Number(prev.venue_id));
+      const currentZoneId = currentVenue?.map_zone ?? prev.venue_id;
+      const currentZone = mapZones.find(z => Number(z.id) === Number(currentZoneId));
       const isInvalidNow = currentZone && (isInternal ? currentZone.openAir : !currentZone.openAir);
 
       return {
@@ -132,7 +134,8 @@ export default function EventForm() {
   };
 
   const filteredVenues = venues.filter(v => {
-    const zone = mapZones.find(z => Number(z.id) === Number(v.venue_id));
+    const zoneId = v.map_zone ?? v.venue_id;
+    const zone = mapZones.find(z => Number(z.id) === Number(zoneId));
     if (!zone) return true;
     return form.is_internal ? !zone.openAir : zone.openAir;
   });

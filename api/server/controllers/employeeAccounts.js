@@ -1,4 +1,5 @@
 const pool = require('../config/database');
+const bcrypt = require('bcryptjs');
 
 // Get all employee accounts
 const getAllEmployeeAccounts = async (req, res) => {
@@ -66,13 +67,21 @@ const getEmployeeAccountById = async (req, res) => {
 // Create new employee account
 const createEmployeeAccount = async (req, res) => {
   try {
-    const { access_level_id, position_id, surname, name, patronymic, login, password_hash, email } = req.body;
+    const { access_level_id, position_id, surname, name, patronymic, login, password, email } = req.body;
     
-    if (!access_level_id || !position_id || !surname || !name || !login || !password_hash || !email) {
+    if (!access_level_id || !position_id || !surname || !name || !login || typeof password !== 'string' || !email) {
       return res.status(400).json({
         success: false,
         status: 400,
-        message: 'access_level_id, position_id, surname, name, login, password_hash, and email fields are required'
+        message: 'access_level_id, position_id, surname, name, login, password, and email fields are required'
+      });
+    }
+
+    if (password.length < 8) {
+      return res.status(400).json({
+        success: false,
+        status: 400,
+        message: 'Password must be at least 8 characters long'
       });
     }
     
@@ -96,8 +105,9 @@ const createEmployeeAccount = async (req, res) => {
       });
     }
     
+    const password_hash = await bcrypt.hash(password, 10);
     const [result] = await pool.query(
-      'INSERT INTO employee_accounts (access_level_id, position_id, surname, name, patronymic, login, password_hash, email) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO employee_accounts (access_level_id, position_id, surname, name, patronymic, login, password_hash, email, is_verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)',
       [access_level_id, position_id, surname, name, patronymic || null, login, password_hash, email]
     );
     

@@ -47,7 +47,8 @@ export default function Register() {
     setLoading(true);
 
     try {
-      const { confirmPassword, ...registerData } = formData;
+      const registerData = { ...formData };
+      delete registerData.confirmPassword;
 
       // Права доступа здесь больше не передаются! Бэкенд выставит их сам строго по имени роли.
       const response = await registerUser(registerData);
@@ -198,9 +199,9 @@ export default function Register() {
                     type="password"
                     value={formData.password}
                     onChange={handleChange}
-                    placeholder="Min 6 characters"
+                    placeholder="Min 8 characters"
                     required
-                    minLength="6"
+                    minLength="8"
                     disabled={loading}
                   />
                 </div>
@@ -215,7 +216,7 @@ export default function Register() {
                     onChange={handleChange}
                     placeholder="Confirm password"
                     required
-                    minLength="6"
+                    minLength="8"
                     disabled={loading}
                   />
                 </div>

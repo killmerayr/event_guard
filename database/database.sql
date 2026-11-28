@@ -160,6 +160,25 @@ INSERT INTO ticket_statuses (name) VALUES
     ('Cancelled')
 ON DUPLICATE KEY UPDATE name = VALUES(name);
 
+-- Initial map locations; capacity and area are placeholders to be edited in Data management.
+INSERT INTO venues (name, capacity, area, is_open, map_zone, threat_level_id)
+SELECT seed.name, 1, 1, 0, seed.map_zone, tl.threat_level_id
+FROM (
+    SELECT 'Main Hall' AS name, 1 AS map_zone
+    UNION ALL SELECT 'Big Plaza', 2
+    UNION ALL SELECT 'Conference Room', 3
+    UNION ALL SELECT 'Open Area', 5
+    UNION ALL SELECT 'VIP Lounge', 8
+    UNION ALL SELECT 'Stands', 10
+    UNION ALL SELECT 'Loft', 13
+) AS seed
+JOIN threat_levels tl ON tl.name = 'Low'
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM venues existing
+    WHERE existing.name = seed.name OR existing.map_zone = seed.map_zone
+);
+
 -- Events
 CREATE TABLE events (
     event_id INT PRIMARY KEY AUTO_INCREMENT,

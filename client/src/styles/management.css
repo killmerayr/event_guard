@@ -1,0 +1,159 @@
+.management-container {
+  max-width: 1200px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.management-header,
+.management-controls,
+.management-form-actions,
+.management-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.management-header {
+  margin-bottom: 1.5rem;
+}
+
+.management-header h1,
+.management-form h2 {
+  margin: 0 0 0.4rem;
+}
+
+.management-header p {
+  margin: 0;
+  color: #64748b;
+}
+
+.management-tabs {
+  display: flex;
+  gap: 0.5rem;
+  border-bottom: 1px solid #d8dee8;
+  margin-bottom: 1rem;
+}
+
+.management-tabs button,
+.management-form-actions button,
+.management-pagination button,
+.management-actions button,
+.management-primary {
+  border: 0;
+  border-radius: 5px;
+  padding: 0.6rem 0.9rem;
+  cursor: pointer;
+}
+
+.management-tabs button[aria-selected="true"],
+.management-primary {
+  background: #315d85;
+  color: white;
+}
+
+.management-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  background: #f7f9fc;
+  border: 1px solid #d8dee8;
+  border-radius: 8px;
+}
+
+.management-form h2,
+.management-form-actions {
+  grid-column: 1 / -1;
+}
+
+.management-form label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.management-form input,
+.management-form select,
+.management-controls input {
+  min-width: 0;
+  padding: 0.6rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+}
+
+.management-form .management-checkbox {
+  display: flex;
+  align-items: center;
+}
+
+.management-checkbox input {
+  min-width: auto;
+}
+
+.management-controls {
+  margin: 1rem 0;
+}
+
+.management-controls input {
+  width: min(100%, 400px);
+}
+
+.management-table-wrap {
+  overflow-x: auto;
+  background: white;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.management-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.management-table th,
+.management-table td {
+  padding: 0.75rem;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+}
+
+.management-table th {
+  background: #f1f5f9;
+}
+
+.management-actions {
+  white-space: nowrap;
+}
+
+.management-actions button {
+  margin-right: 0.4rem;
+}
+
+.management-delete {
+  color: #a61b1b;
+}
+
+.management-empty {
+  padding: 2rem !important;
+  text-align: center !important;
+  color: #64748b;
+}
+
+.management-pagination {
+  justify-content: center;
+  margin: 1rem 0;
+}
+
+.management-pagination button:disabled,
+.management-form-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (max-width: 600px) {
+  .management-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

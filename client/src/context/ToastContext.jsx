@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
+import { createContext, useContext, useState, useCallback, useMemo, useRef } from 'react';
 
 const ToastContext = createContext();
 
@@ -35,15 +35,20 @@ export const ToastProvider = ({ children }) => {
     return id;
   }, [removeToast]);
 
-  const value = {
+  const success = useCallback((msg, duration) => addToast(msg, 'success', duration), [addToast]);
+  const error = useCallback((msg, duration) => addToast(msg, 'error', duration), [addToast]);
+  const warning = useCallback((msg, duration) => addToast(msg, 'warning', duration), [addToast]);
+  const info = useCallback((msg, duration) => addToast(msg, 'info', duration), [addToast]);
+
+  const value = useMemo(() => ({
     toasts,
     addToast,
     removeToast,
-    success: (msg, duration) => addToast(msg, 'success', duration),
-    error: (msg, duration) => addToast(msg, 'error', duration),
-    warning: (msg, duration) => addToast(msg, 'warning', duration),
-    info: (msg, duration) => addToast(msg, 'info', duration)
-  };
+    success,
+    error,
+    warning,
+    info
+  }), [toasts, addToast, removeToast, success, error, warning, info]);
 
   return (
     <ToastContext.Provider value={value}>

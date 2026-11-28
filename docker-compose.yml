@@ -37,7 +37,7 @@ services:
       WINDY_API_KEY: ${WINDY_API_KEY:?WINDY_API_KEY is required}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET is required}
-      DISABLE_REGISTRATION: ${DISABLE_REGISTRATION:-true}
+      DISABLE_REGISTRATION: ${DISABLE_REGISTRATION:-false}
     depends_on:
       db:
         condition: service_healthy

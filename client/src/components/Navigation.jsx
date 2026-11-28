@@ -31,6 +31,13 @@ export default function Navigation() {
                   Incidents
                 </Link>
               </li>
+              {user?.access_level_id >= 2 && (
+                <li className="nav-item">
+                  <Link to="/management" className="nav-link">
+                    Data management
+                  </Link>
+                </li>
+              )}
               <li className="nav-item">
                 <Link to="/map" className="nav-link">
                   Map

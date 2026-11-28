@@ -13,6 +13,7 @@ import IncidentForm from './pages/IncidentForm';
 import Incidents from './pages/Incidents';
 import Map from './pages/Map';
 import AdminUsers from './pages/AdminUsers';
+import DataManagement from './pages/DataManagement';
 import './styles/index.css';
 
 function App() {
@@ -91,6 +92,14 @@ function App() {
               element={
                 <ProtectedRoute minLevel={3}>
                   <AdminUsers />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/management"
+              element={
+                <ProtectedRoute minLevel={2}>
+                  <DataManagement />
                 </ProtectedRoute>
               }
             />

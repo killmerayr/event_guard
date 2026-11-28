@@ -9,6 +9,7 @@ export default function AdminEventModal({ eventRaw, onClose, onSaved }){
 
   useEffect(()=>{
     if(eventRaw) setForm({
+      title: eventRaw.title || '',
       event_type_id: eventRaw.event_type_id || '',
       incident_status_id: eventRaw.incident_status_id || '',
       responsible_id: eventRaw.responsible_id || null,
@@ -44,6 +45,7 @@ export default function AdminEventModal({ eventRaw, onClose, onSaved }){
     try{
       // server's update requires several fields; send full form
       await eventsAPI.update(eventRaw.event_id, {
+        title: form.title,
         event_type_id: form.event_type_id,
         incident_status_id: form.incident_status_id,
         responsible_id: form.responsible_id,

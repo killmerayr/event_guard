@@ -217,7 +217,7 @@ export default function Profile() {
                 value={passwordData.newPassword}
                 onChange={handlePasswordChange}
                 required
-                minLength="6"
+                minLength="8"
                 disabled={loading}
               />
             </div>
@@ -231,7 +231,7 @@ export default function Profile() {
                 value={passwordData.confirmPassword}
                 onChange={handlePasswordChange}
                 required
-                minLength="6"
+                minLength="8"
                 disabled={loading}
               />
             </div>

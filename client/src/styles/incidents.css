@@ -246,6 +246,19 @@
   font-size: 1.1rem;
 }
 
+.pagination-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  margin: 1rem 0 2rem;
+}
+
+.pagination-controls button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 /* Responsive design */
 @media (max-width: 1024px) {
   .incidents-container {

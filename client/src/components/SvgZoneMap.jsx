@@ -5,6 +5,8 @@ import { referenceAPI, eventsAPI } from '../services/api';
 import '../styles/dashboard.css';
 import WindyCamerasModal from './WindyCamerasModal';
 
+const getVenueZoneId = venue => Number(venue.map_zone ?? venue.venue_id);
+
 export default function SvgZoneMap({ width = 1200, height = 800 }) {
   const [venues, setVenues] = useState([]);
   const [events, setEvents] = useState([]);
@@ -45,14 +47,14 @@ export default function SvgZoneMap({ width = 1200, height = 800 }) {
   };
 
   const explicitlyLinkedIds = mapZones
-    .map(zone => venues.find(v => Number(v.venue_id) === Number(zone.id)))
+    .map(zone => venues.find(v => getVenueZoneId(v) === Number(zone.id)))
     .filter(Boolean)
-    .map(v => Number(v.venue_id));
+    .map(getVenueZoneId);
 
-  const unassignedVenuesPool = venues.filter(v => !explicitlyLinkedIds.includes(Number(v.venue_id)));
+  const unassignedVenuesPool = venues.filter(v => !explicitlyLinkedIds.includes(getVenueZoneId(v)));
 
   const getVenueForZone = (zoneId, index) => {
-    const directMatch = venues.find(v => Number(v.venue_id) === Number(zoneId));
+    const directMatch = venues.find(v => getVenueZoneId(v) === Number(zoneId));
     if (directMatch) return directMatch;
 
     if (unassignedVenuesPool.length > 0) {

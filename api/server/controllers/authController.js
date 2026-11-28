@@ -5,6 +5,17 @@ const logger = require('../utils/logger');
 const crypto = require('crypto');
 const { sendVerificationEmail } = require('../utils/mailer');
 
+const clearAuthCookies = (res) => {
+  const options = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'Lax',
+    path: '/'
+  };
+  res.clearCookie('accessToken', options);
+  res.clearCookie('refreshToken', options);
+};
+
 // Register new user (employee)
 const register = async (req, res) => {
   try {
@@ -29,12 +40,12 @@ const register = async (req, res) => {
       });
     }
 
-    if (password.length < 6) {
+    if (typeof password !== 'string' || password.length < 8) {
       return res.status(400).json({
         success: false,
         status: 400,
         message: 'Password too short',
-        error: 'Password must be at least 6 characters long'
+        error: 'Password must be at least 8 characters long'
       });
     }
 
@@ -462,6 +473,7 @@ const refreshToken = async (req, res) => {
     const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
 
     if (!refreshToken) {
+      clearAuthCookies(res);
       return res.status(400).json({
         success: false,
         status: 400,
@@ -470,6 +482,14 @@ const refreshToken = async (req, res) => {
     }
 
     const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
+    if (decoded.type !== 'refresh' || !decoded.account_id) {
+      clearAuthCookies(res);
+      return res.status(401).json({
+        success: false,
+        status: 401,
+        message: 'Invalid refresh token'
+      });
+    }
 
     const [users] = await pool.query(
       `SELECT ea.*, al.name as access_level_name, p.name as position_name 
@@ -481,6 +501,7 @@ const refreshToken = async (req, res) => {
     );
 
     if (users.length === 0) {
+      clearAuthCookies(res);
       return res.status(404).json({
         success: false,
         status: 404,
@@ -525,6 +546,7 @@ const refreshToken = async (req, res) => {
     });
   } catch (error) {
     if (error.name === 'TokenExpiredError') {
+      clearAuthCookies(res);
       return res.status(401).json({
         success: false,
         status: 401,
@@ -534,6 +556,7 @@ const refreshToken = async (req, res) => {
     }
 
     logger.error(`Refresh token error: ${error.message}`);
+    clearAuthCookies(res);
     res.status(401).json({
       success: false,
       status: 401,
@@ -644,7 +667,14 @@ const changePassword = async (req, res) => {
     const account_id = req.user.account_id;
     const { currentPassword, newPassword, confirmPassword } = req.body;
 
-    if (!currentPassword || !newPassword || !confirmPassword) {
+    if (
+      typeof currentPassword !== 'string' ||
+      typeof newPassword !== 'string' ||
+      typeof confirmPassword !== 'string' ||
+      !currentPassword ||
+      !newPassword ||
+      !confirmPassword
+    ) {
       return res.status(400).json({
         success: false,
         status: 400,
@@ -661,12 +691,12 @@ const changePassword = async (req, res) => {
       });
     }
 
-    if (newPassword.length < 6) {
+    if (newPassword.length < 8) {
       return res.status(400).json({
         success: false,
         status: 400,
         message: 'New password too short',
-        error: 'Password must be at least 6 characters long'
+        error: 'Password must be at least 8 characters long'
       });
     }
 
@@ -721,19 +751,7 @@ const changePassword = async (req, res) => {
 // Logout user
 const logout = async (req, res) => {
   try {
-    res.clearCookie('accessToken', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'Lax',
-      path: '/'
-    });
-
-    res.clearCookie('refreshToken', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'Lax',
-      path: '/'
-    });
+    clearAuthCookies(res);
 
     res.status(200).json({
       success: true,

@@ -1,5 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import Cookies from 'js-cookie';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authAPI } from '../services/api';
 
 const AuthContext = createContext();
@@ -9,29 +8,23 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    const token = Cookies.get('accessToken');
-    if (token) {
-      fetchUserProfile();
-    } else {
-      setLoading(false);
-    }
-  }, []);
-
-  const fetchUserProfile = async () => {
+  const fetchUserProfile = useCallback(async () => {
     try {
       const response = await authAPI.getProfile();
       setUser(response.data.data);
       setError(null);
     } catch (err) {
-      Cookies.remove('accessToken');
-      Cookies.remove('refreshToken');
       setUser(null);
       setError(err.response?.data?.message || 'Failed to fetch profile');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    // Auth cookies are httpOnly and are unavailable through document.cookie.
+    void Promise.resolve().then(fetchUserProfile);
+  }, [fetchUserProfile]);
 
   const register = async (data) => {
     try {
@@ -96,8 +89,6 @@ export const AuthProvider = ({ children }) => {
     } catch (err) {
       console.error('Logout error:', err);
     } finally {
-      Cookies.remove('accessToken');
-      Cookies.remove('refreshToken');
       setUser(null);
     }
   };
