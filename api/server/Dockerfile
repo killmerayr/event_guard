@@ -1,8 +1,13 @@
-FROM node:18-alpine
+FROM node:22-alpine
+ENV NODE_ENV=production
 WORKDIR /usr/src/app
-COPY package*.json ./
-# Ставим все зависимости, включая nodemon (если он нужен в dev)
-RUN npm install
-COPY . .
+
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+
+COPY --chown=node:node . .
+RUN mkdir -p logs && chown node:node logs
+
+USER node
 EXPOSE 3000
-CMD [ "npm", "start" ]
+CMD ["node", "server.js"]

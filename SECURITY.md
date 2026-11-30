@@ -18,4 +18,4 @@ Passwords are hashed server-side with `bcryptjs` using 10 salt rounds and a mini
 
 ## Deployment configuration
 
-Copy `.env.example` to `.env`, replace every placeholder with a unique secret, and use different random values for `JWT_SECRET` and `JWT_REFRESH_SECRET`. Set `CLIENT_URL` to the exact public frontend origin. Set `DISABLE_REGISTRATION=true` when public registration is not desired.
+Copy `.env.example` to `.env`, replace every placeholder with a unique secret, and use different random values for `JWT_SECRET` and `JWT_REFRESH_SECRET`. Set `CLIENT_URL` to the exact public HTTPS frontend origin. Keep the Compose frontend bound to loopback when using a host reverse proxy, and restrict any broader bind address with a firewall. Set `DISABLE_REGISTRATION=true` when public registration is not desired. Public HTTPS must terminate at a trusted reverse proxy; do not expose the HTTP frontend directly to the internet.
